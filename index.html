@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LPU Assignment Manager</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-mark">📚</div>
+      <h1>Assignment Tracker</h1>
+      <p>Sign in to continue to your workspace</p>
+    </div>
+    <div class="login-role-tabs">
+      <button type="button" id="loginStudentTab" class="active" onclick="setLoginRole('student')">🎓 Student</button>
+      <button type="button" id="loginTeacherTab" onclick="setLoginRole('instructor')">🧑‍🏫 Teacher</button>
+    </div>
+    <form id="loginForm" class="login-fields" onsubmit="handleLogin(event)">
+      <label id="loginIdLabel" for="loginId">Student ID</label>
+      <input id="loginId" autocomplete="username" placeholder="Enter your student ID" required>
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+      <button class="login-submit" type="submit">Sign in</button>
+      <div class="login-error" id="loginError" role="alert"></div>
+    </form>
+    <p class="login-hint" id="loginHint">Student demo: enter any student ID and password to open the student dashboard.</p>
+  </div>
+</div>
+
+<div class="app auth-hidden" id="assignmentApp">
+
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-box official-logo-box">
+                <img src="https://www.lpu.in/lpu-assets/images/media-kit/lpu-logo.jpg"
+                     alt="Lovely Professional University official logo">
+            </div>
+            <div class="logo-text">
+                <h2>Assignment Manager</h2>
+                <span>Student Dashboard</span>
+            </div>
+        </div>
+
+
+        <nav class="navigation" id="mainNavigation">
+            <button class="active" data-role="student" onclick="openPage('home', this)">🏠 <span>Dashboard</span></button>
+            <button data-role="student" onclick="openPage('tasks', this)">📋 <span>Tasks</span></button>
+            <button data-role="student" onclick="openPage('add', this)">➕ <span>Add Task</span></button>
+            <button data-role="student" onclick="openPage('progress', this)">📊 <span>Progress</span></button>
+            <button data-role="student" onclick="openPage('calendar', this)">📅 <span>Academic Calendar</span></button>
+            <button data-role="student" onclick="openPage('submissions', this)">📤 <span>Submit Work</span></button>
+            <button data-role="student" onclick="openPage('notifications', this)">🔔 <span>Notifications</span></button>
+            <button data-role="student" onclick="openPage('achievements', this)">🏆 <span>Achievements</span></button>
+            <button data-role="student" onclick="openPage('settings', this)">⚙️ <span>Settings</span></button>
+            <button data-role="instructor" onclick="openPage('instructorHome', this)" hidden>🏠 <span>Dashboard</span></button>
+            <button data-role="instructor" onclick="openPage('instructor', this)" hidden>📝 <span>Review Submissions</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="student-box" id="roleDescription">
+                <strong>Student Mode 🎓</strong>
+                Manage assignments and deadlines.
+            </div>
+            <div class="session-actions">
+                <div class="session-user" id="sessionUserLabel"></div>
+                <button class="logout-btn" type="button" onclick="logoutUser()">↪ Sign out</button>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <!-- HOME -->
+        <section id="home" class="page active">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Dashboard</h1>
+                    <p>Your academic command centre.</p>
+                </div>
+                <button class="primary-btn" onclick="openPage('add')">+ Add Assignment</button>
+            </div>
+
+            <div class="welcome">
+                <h2>Welcome back, Student! 👋</h2>
+                <p>Track assignments, manage deadlines and keep your academic life organised.</p>
+                <div class="quote" id="quote">Loading motivation...</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-icon">📚</div>
+                    <h3 id="totalCount">0</h3>
+                    <p>Total Assignments</p>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">⏳</div>
+                    <h3 id="pendingCount">0</h3>
+                    <p>Pending</p>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">✅</div>
+                    <h3 id="submittedCount">0</h3>
+                    <p>Submitted</p>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon">🚨</div>
+                    <h3 id="overdueCount">0</h3>
+                    <p>Overdue</p>
+                </div>
+            </div>
+
+            <div class="home-grid">
+                <div class="card">
+                    <div class="card-title">
+                        <h3>Upcoming Deadlines</h3>
+                        <span>Next assignments</span>
+                    </div>
+                    <div id="upcomingList"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <h3>Overall Progress</h3>
+                        <span id="homeProgressText">0%</span>
+                    </div>
+                    <div class="progress-box">
+                        <div class="progress-label">
+                            <span>Assignments completed</span>
+                            <strong id="homeProgressPercent">0%</strong>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="homeProgressFill" style="width:0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TASKS -->
+        <section id="tasks" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>All Tasks</h1>
+                    <p>View and manage every assignment in one place.</p>
+                </div>
+                <button class="primary-btn" onclick="openPage('add')">+ Add Task</button>
+            </div>
+
+            <div class="task-toolbar">
+                <input class="search" id="searchInput" type="text"
+                       placeholder="Search assignment or subject..."
+                       oninput="renderTasks()">
+
+                <select class="task-filter" id="filterSelect" onchange="renderTasks()">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending</option>
+                    <option value="submitted">Submitted</option>
+                    <option value="overdue">Overdue</option>
+                </select>
+            </div>
+
+            <div class="task-table">
+                <div class="task-row task-head">
+                    <div>Assignment</div>
+                    <div>Subject</div>
+                    <div>Deadline</div>
+                    <div>Status</div>
+                    <div>Action</div>
+                </div>
+                <div id="taskRows"></div>
+            </div>
+        </section>
+
+        <!-- ADD TASK -->
+        <section id="add" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Add Assignment</h1>
+                    <p>Create a new task and start tracking it.</p>
+                </div>
+            </div>
+
+            <div class="form-card">
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="taskName">Assignment Name</label>
+                        <input id="taskName" type="text" placeholder="e.g. Digital Electronics Assignment" required>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="taskSubject">Subject</label>
+                            <input id="taskSubject" type="text" placeholder="e.g. Digital Electronics" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="taskDeadline">Deadline</label>
+                            <input id="taskDeadline" type="datetime-local" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="taskPriority">Priority</label>
+
+                        <div class="glide-select" id="prioritySelect">
+                            <button type="button"
+                                    class="glide-trigger"
+                                    id="priorityTrigger"
+                                    aria-haspopup="listbox"
+                                    aria-expanded="false">
+                                <span class="glide-current">
+                                    <span class="priority-dot medium"></span>
+                                    <span>
+                                        <strong>Medium</strong>
+                                        <small>Normal</small>
+                                    </span>
+                                </span>
+                                <span class="glide-arrow">⌄</span>
+                            </button>
+
+                            <div class="glide-menu" role="listbox">
+                                <button type="button" class="glide-option" data-value="high">
+                                    <span class="priority-dot high"></span>
+                                    <span class="glide-option-text">
+                                        <strong>High</strong>
+                                        <small>Important</small>
+                                    </span>
+                                    <span class="glide-check">✓</span>
+                                </button>
+
+                                <button type="button" class="glide-option selected" data-value="medium">
+                                    <span class="priority-dot medium"></span>
+                                    <span class="glide-option-text">
+                                        <strong>Medium</strong>
+                                        <small>Normal</small>
+                                    </span>
+                                    <span class="glide-check">✓</span>
+                                </button>
+
+                                <button type="button" class="glide-option" data-value="low">
+                                    <span class="priority-dot low"></span>
+                                    <span class="glide-option-text">
+                                        <strong>Low</strong>
+                                        <small>Flexible</small>
+                                    </span>
+                                    <span class="glide-check">✓</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="taskPriority" value="medium">
+                    </div>
+
+                    <button class="primary-btn" type="submit">Add Assignment</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- PROGRESS -->
+        <section id="progress" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Progress</h1>
+                    <p>See how much of your academic workload is complete.</p>
+                </div>
+            </div>
+
+            <div class="big-progress">
+                <div class="progress-number" id="bigProgressNumber">0%</div>
+                <div class="progress-description" id="bigProgressDescription">
+                    Keep going — every submitted assignment counts!
+                </div>
+
+                <div class="progress-label">
+                    <span>Completion</span>
+                    <strong id="bigProgressLabel">0%</strong>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="bigProgressFill" style="width:0%"></div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ACADEMIC CALENDAR -->
+        <section id="calendar" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Academic Calendar</h1>
+                    <p>LPU academic dates for Session 2026–27.</p>
+                </div>
+                <button class="secondary-btn" onclick="openPage('tasks')">📋 View My Tasks</button>
+            </div>
+
+            <div class="calendar-shell">
+                <div class="calendar-card">
+                    <div class="calendar-toolbar">
+                        <div class="calendar-nav">
+                            <button type="button" onclick="changeCalendarMonth(-1)" aria-label="Previous month">‹</button>
+                        </div>
+
+                        <div class="calendar-month">
+                            <h2 id="calendarMonthTitle">October 2026</h2>
+                            <p>Regular Full-Time Programmes • Autumn Term (Term-I)</p>
+                        </div>
+
+                        <div class="calendar-nav">
+                            <button type="button" onclick="changeCalendarMonth(1)" aria-label="Next month">›</button>
+                        </div>
+                    </div>
+
+                    <div class="calendar-weekdays">
+                        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div>
+                        <div>Thu</div><div>Fri</div><div>Sat</div>
+                    </div>
+
+                    <div class="calendar-grid" id="calendarGrid"></div>
+
+                    <div class="calendar-legend">
+                        <div class="legend-item"><span class="legend-dot" style="background:#2563eb"></span> Academic</div>
+                        <div class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> Examination</div>
+                        <div class="legend-item"><span class="legend-dot" style="background:#10b981"></span> Break / Vacation</div>
+                        <div class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span> Registration / Result</div>
+                    </div>
+
+                    <div class="calendar-source-note">
+                        Dates shown here are based on LPU's official 2026–27 Autumn Term calendar for regular full-time programmes.
+                        Examination dates are marked as tentative by LPU and programme/batch-specific schedules may be issued separately.
+                    </div>
+                </div>
+
+                <div class="calendar-events-card">
+                    <h2 style="font-size:18px;">Selected Day</h2>
+                    <div id="selectedCalendarEvents" class="event-detail-empty">
+                        Select a date to see academic events.
+                    </div>
+
+                    <div class="calendar-upcoming">
+                        <h3>Upcoming Academic Dates</h3>
+                        <div id="calendarUpcomingEvents" class="calendar-event-list"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- SUBMISSION CENTRE -->
+        <section id="submissions" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Submission Centre</h1>
+                    <p>Upload your work or submit a shareable link. Keep a record of every submission.</p>
+                </div>
+            </div>
+            <div class="feature-card">
+                <h3>Submit an assignment</h3>
+                <form id="submissionForm" class="feature-form">
+                    <label for="submissionTask">Choose assignment</label>
+                    <select id="submissionTask" required></select>
+                    <label for="submissionFile">Attach a file (PDF, DOCX, ZIP, etc.)</label>
+                    <input id="submissionFile" type="file">
+                    <small>For this browser demo, files up to 2 MB can be stored with the assignment.</small>
+                    <label for="submissionLink">Or paste a Google Drive / OneDrive link</label>
+                    <input id="submissionLink" type="url" placeholder="https://drive.google.com/...">
+                    <button class="primary-btn" type="submit">Submit assignment</button>
+                </form>
+            </div>
+            <div class="feature-card">
+                <div class="feature-heading"><h3>Submission history</h3><span id="submissionTotal">0 records</span></div>
+                <div id="submissionHistory" class="feature-list"></div>
+            </div>
+        </section>
+
+        <!-- INSTRUCTOR DASHBOARD -->
+        <section id="instructorHome" class="page">
+            <div class="page-header">
+                <div class="page-title"><h1>Instructor Dashboard</h1><p>Monitor student submissions and review progress.</p></div>
+                <button class="primary-btn" onclick="openPage('instructor')">Review Submissions</button>
+            </div>
+            <div class="stats">
+                <div class="stat"><div class="stat-icon">📥</div><div><p>Total submissions</p><h2 id="instructorTotal">0</h2></div></div>
+                <div class="stat"><div class="stat-icon">⏳</div><div><p>Awaiting review</p><h2 id="instructorPending">0</h2></div></div>
+                <div class="stat"><div class="stat-icon">✅</div><div><p>Reviewed</p><h2 id="instructorReviewed">0</h2></div></div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-heading"><h3>Recent submissions</h3><span>Latest student work</span></div>
+                <div id="instructorRecent" class="feature-list"></div>
+            </div>
+        </section>
+
+        <!-- INSTRUCTOR REVIEW -->
+        <section id="instructor" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Instructor Review</h1>
+                    <p>Demo instructor workspace: review submitted work, add marks and give feedback.</p>
+                </div>
+                <span class="demo-label">LOCAL DEMO</span>
+            </div>
+            <div class="feature-note">This is a front-end demonstration. Student and instructor data are stored in this browser only; there is no real account or server connection.</div>
+            <div class="feature-card">
+                <div class="feature-heading"><h3>Work waiting for review</h3><span id="reviewPendingCount">0 pending</span></div>
+                <div id="instructorQueue" class="feature-list"></div>
+            </div>
+            <div class="feature-card">
+                <h3>Review an assignment</h3>
+                <form id="reviewForm" class="feature-form">
+                    <label for="reviewTask">Submitted assignment</label>
+                    <select id="reviewTask" required></select>
+                    <label for="reviewMarks">Marks (out of 100)</label>
+                    <input id="reviewMarks" type="number" min="0" max="100" placeholder="e.g. 85">
+                    <label for="reviewFeedback">Instructor feedback</label>
+                    <textarea id="reviewFeedback" rows="4" placeholder="Write feedback or corrections for the student..."></textarea>
+                    <label for="reviewStatus">Review decision</label>
+                    <select id="reviewStatus">
+                        <option value="reviewed">Reviewed / Approved</option>
+                        <option value="correction">Needs correction</option>
+                    </select>
+                    <button class="primary-btn" type="submit">Save review</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section id="notifications" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Notifications</h1>
+                    <p>Upcoming deadlines, overdue work and instructor feedback.</p>
+                </div>
+                <button class="secondary-btn" onclick="enableBrowserNotifications()">Enable browser alerts</button>
+            </div>
+            <div class="feature-card">
+                <div class="feature-heading"><h3>Assignment alerts</h3><button class="text-btn" onclick="refreshNotifications()">Refresh</button></div>
+                <div id="notificationList" class="feature-list"></div>
+            </div>
+        </section>
+
+        <!-- ACHIEVEMENTS -->
+        <section id="achievements" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Achievements</h1>
+                    <p>Complete assignments and unlock student badges.</p>
+                </div>
+            </div>
+
+            <div class="achievement-grid">
+                <div class="achievement" id="badge1">
+                    <div class="achievement-icon">🌱</div>
+                    <h3>Getting Started</h3>
+                    <p>Add your first assignment.</p>
+                </div>
+
+                <div class="achievement locked" id="badge2">
+                    <div class="achievement-icon">⚡</div>
+                    <h3>Productive</h3>
+                    <p>Submit 3 assignments.</p>
+                </div>
+
+                <div class="achievement locked" id="badge3">
+                    <div class="achievement-icon">🎓</div>
+                    <h3>Academic Hero</h3>
+                    <p>Submit 5 assignments.</p>
+                </div>
+
+                <div class="achievement locked" id="badge4">
+                    <div class="achievement-icon">🔥</div>
+                    <h3>On Fire</h3>
+                    <p>Submit 10 assignments.</p>
+                </div>
+
+                <div class="achievement locked" id="badge5">
+                    <div class="achievement-icon">📅</div>
+                    <h3>Consistent</h3>
+                    <p>Submit 15 assignments.</p>
+                </div>
+
+                <div class="achievement locked" id="badge6">
+                    <div class="achievement-icon">👑</div>
+                    <h3>Master Student</h3>
+                    <p>Submit 20 assignments.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="settings" class="page">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Settings</h1>
+                    <p>Customise your assignment manager.</p>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <div class="setting">
+                    <div>
+                        <h3>Dark Mode</h3>
+                        <p>Switch between light and dark appearance.</p>
+                    </div>
+                    <button class="secondary-btn" onclick="toggleDarkMode()">Toggle</button>
+                </div>
+
+                <div class="setting">
+                    <div>
+                        <h3>Reset Demo Data</h3>
+                        <p>Restore the sample assignments.</p>
+                    </div>
+                    <button class="secondary-btn" onclick="resetData()">Reset</button>
+                </div>
+
+                <div class="setting">
+                    <div>
+                        <h3>About Project</h3>
+                        <p>LPU Assignment Manager — HTML, CSS and JavaScript project.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
